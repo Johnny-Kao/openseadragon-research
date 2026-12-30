@@ -1,0 +1,51 @@
+name: Real Viewer visual differential
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  visual:
+    name: Canvas Viewer baseline/candidate ABBA
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: openseadragon/openseadragon
+          ref: 07f5034a6d6846bf6d1847e9850c9410aafee98d
+          path: upstream
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: upstream/package-lock.json
+      - name: Prepare baseline and candidate builds
+        run: |
+          test "$(git -C upstream rev-parse HEAD)" = '07f5034a6d6846bf6d1847e9850c9410aafee98d'
+          echo '8b0aa0476cd48afd9af7ec6163b04b8677f55f1f5e3f847b6d8379dcfc272387  changes.patch' | sha256sum --check
+          npm --prefix upstream ci
+          (cd upstream && npx puppeteer browsers install chrome)
+          mkdir visual-build
+          cp upstream/build/openseadragon/openseadragon.js visual-build/baseline.js
+          git -C upstream apply --check "$GITHUB_WORKSPACE/changes.patch"
+          git -C upstream apply "$GITHUB_WORKSPACE/changes.patch"
+          git -C upstream diff --check
+          (cd upstream && sha256sum --check ../candidate.sha256)
+          npm --prefix upstream run build
+          cp upstream/build/openseadragon/openseadragon.js visual-build/candidate.js
+          sha256sum visual-build/*.js
+      - name: Actual rendered-pixel and zoom interaction trials
+        run: |
+          node --check research/viewer-pixels.cjs
+          node research/viewer-pixels.cjs "$GITHUB_WORKSPACE" visual-results
+      - name: Preserve actual frames and measurement report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: viewer-visual-results
+          path: visual-results/
+          if-no-files-found: warn
