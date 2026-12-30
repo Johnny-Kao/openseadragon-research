@@ -14,7 +14,7 @@ const puppeteer = createRequire(path.join(root, 'upstream', 'package.json'))('pu
 const builds = Object.fromEntries(['baseline', 'candidate'].map(v =>
     [v, fs.readFileSync(path.join(root, 'visual-build', v + '.js'))]));
 const delayMs = 500;
-const cases = [
+const initialCases = [
     { id: 'warm-early-out', warm: true, hold: 100, reverse: null, animation: false, ajax: true },
     { id: 'warm-partial-out', warm: true, hold: 650, reverse: null, animation: false, ajax: true },
     { id: 'warm-partial-reverse', warm: true, hold: 650, reverse: 150, animation: false, ajax: true },
@@ -22,6 +22,16 @@ const cases = [
     { id: 'warm-complete-out', warm: true, hold: 'complete', reverse: null, animation: false, ajax: true },
     { id: 'animated-out', warm: true, hold: 650, reverse: null, animation: true, ajax: true },
 ];
+const animatedCases = [
+    { id: 'animated-out', warm: true, hold: 650, reverse: null, animation: true, ajax: true },
+    { id: 'animated-reverse-early', warm: true, hold: 650, reverse: 150, animation: true, ajax: true },
+    { id: 'animated-reverse-settled', warm: true, hold: 650, reverse: 350, animation: true, ajax: true },
+    { id: 'animated-reverse-late', warm: true, hold: 650, reverse: 600, animation: true, ajax: true },
+    { id: 'animated-idle-out', warm: true, hold: 'idle', reverse: null, animation: true, ajax: true },
+];
+const batch = process.argv[4] || 'initial';
+assert.ok(['initial', 'animated'].includes(batch), 'unknown batch');
+const cases = batch === 'animated' ? animatedCases : initialCases;
 const order = ['baseline', 'candidate', 'candidate', 'baseline'];
 const colour = level => 40 + (level - 8) * 45;
 const tileCache = new Map();
@@ -201,8 +211,15 @@ async function execute(page, config, id, capture) {
             await sleep(100);
         }
         const fine = command(fineZoom, true);
-        if (config.hold === 'complete') {
+        if (config.hold === 'complete' || config.hold === 'idle') {
             await waitForSharp(480, 10, 12000, 'fine warm-up');
+            if (config.hold === 'idle') {
+                const deadline = performance.now() + 15000;
+                while (viewer.imageLoader.jobsInProgress || viewer.imageLoader.jobQueue.length) {
+                    if (performance.now() > deadline) throw new Error('idle control did not reach an empty loader');
+                    await sleep(40);
+                }
+            }
             await sleep(100);
         } else {
             await sleep(config.hold);
@@ -319,7 +336,7 @@ function report(results) {
         }
         return { case: c.id, ...by };
     });
-    fs.writeFileSync(path.join(out, 'summary.json'), JSON.stringify({ delayMs, order, cases, groups, results }, null, 2));
+    fs.writeFileSync(path.join(out, 'summary.json'), JSON.stringify({ batch, delayMs, order, cases, groups, results }, null, 2));
     const esc = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
     const format = n => n === null ? 'not reached' : Number(n).toFixed(1);
     let html = '<!doctype html><meta charset=utf-8><title>OpenSeadragon rendered-pixel A/B</title><style>body{font:15px system-ui;margin:24px;background:#f6f6f6;color:#222}section{margin:28px 0}table{border-collapse:collapse}td,th{padding:7px;border:1px solid #bbb;text-align:right}th:first-child,td:first-child{text-align:left}.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:930px}img{width:100%;background:#111;display:block}.controls{margin:12px 0}input{width:min(100%,780px)}small{color:#555}</style><h1>Actual Canvas Viewer A/B</h1><p>500 ms tile response; 512×512 viewport, entire 480×480 central ROI sampled. False colour marks pyramid resolution, not natural visual appearance. The player uses actual captured CanvasDrawer frames at approximately 100 ms spacing. Exact timestamps are shown; one representative paired trial per scenario. Numerical summaries use two trials per variant.</p><table><tr><th>Scenario</th><th>Visible deficit ms B/C</th><th>Sharp deficit ms B/C</th><th>Stable sharp ms B/C</th><th>Minimum visible % B/C</th></tr>';

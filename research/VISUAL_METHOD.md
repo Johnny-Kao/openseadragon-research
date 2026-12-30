@@ -20,3 +20,7 @@ Does the existing cancellation candidate improve what the user sees after zoomin
 A candidate must show a repeatable visual improvement in relevant zoom-out traces and no unexplained visible-coverage regression. A significant reverse recovery penalty is a user-facing trade-off, not automatically acceptable. If no visible improvement repeats, hold/revise rather than promote. Existing upstream native suite remains separate; this is research validation only, not staging.
 
 Run the manually dispatched **Real Viewer visual differential** workflow. The initial 24-trial batch is for decision-quality mechanism evidence, not statistical generalization.
+
+## Targeted animated follow-up
+
+The initial batch showed a consistent benefit only in the animated zoom-out trace. The follow-up keeps that same trace as a positive replication, tests animated reversal at 150, 350 and 600 ms from zoom-out start (including reversals after the zoom-out animation settles), and uses a stricter idle control that waits for both the active and queued job counts to reach zero. The original fully sharp trace is not assumed to have an idle loader. Run the workflow with `batch=animated`. Compact paired videos, when FFmpeg is available, show baseline left and candidate right, replaying actual captured frames on a nominal 100 ms interval.

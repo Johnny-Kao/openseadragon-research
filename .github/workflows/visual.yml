@@ -1,6 +1,12 @@
 name: Real Viewer visual differential
 on:
   workflow_dispatch:
+    inputs:
+      batch:
+        description: Visual experiment batch
+        type: choice
+        options: [initial, animated]
+        default: initial
 
 permissions:
   contents: read
@@ -39,9 +45,32 @@ jobs:
           cp upstream/build/openseadragon/openseadragon.js visual-build/candidate.js
           sha256sum visual-build/*.js
       - name: Actual rendered-pixel and zoom interaction trials
+        env:
+          BATCH: ${{ inputs.batch }}
         run: |
           node --check research/viewer-pixels.cjs
-          node research/viewer-pixels.cjs "$GITHUB_WORKSPACE" visual-results
+          node research/viewer-pixels.cjs "$GITHUB_WORKSPACE" visual-results "$BATCH"
+      - name: Make compact visual previews
+        if: always()
+        run: |
+          mkdir -p visual-preview
+          if [ -f visual-results/summary.json ]; then cp visual-results/summary.json visual-preview/; fi
+          if command -v ffmpeg >/dev/null; then
+            for first in visual-results/frames/*-0; do
+              [ -d "$first" ] || continue
+              scenario="$(basename "$first" -0)"
+              second="visual-results/frames/$scenario-1"
+              [ -d "$second" ] || continue
+              ffmpeg -hide_banner -loglevel error -y -framerate 10 -i "$first/%03d.png" -framerate 10 -i "$second/%03d.png" -filter_complex "[0:v][1:v]hstack=inputs=2" -shortest -c:v libx264 -crf 23 -pix_fmt yuv420p -movflags +faststart "visual-preview/$scenario-baseline-left-candidate-right.mp4"
+            done
+          fi
+      - name: Preserve compact previews
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: viewer-visual-preview
+          path: visual-preview/
+          if-no-files-found: warn
       - name: Preserve actual frames and measurement report
         if: always()
         uses: actions/upload-artifact@v4
