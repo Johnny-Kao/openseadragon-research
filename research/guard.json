@@ -1,0 +1,271 @@
+[
+  {
+    "warmCoarse": true,
+    "warmFine": 0,
+    "reverse": false,
+    "initialCoverage": 1,
+    "initialSharp": 0,
+    "initialLevels": [
+      6
+    ],
+    "fullVisible": 0,
+    "fullSharp": 500,
+    "blankFrames": 0,
+    "abortedAtSwitch": 4,
+    "started": 12,
+    "completed": 8,
+    "aborted": 4,
+    "switchFrame": {
+      "coverage": 1,
+      "sharp": 0,
+      "drawLevels": [
+        6
+      ]
+    }
+  },
+  {
+    "warmCoarse": true,
+    "warmFine": 0,
+    "reverse": true,
+    "initialCoverage": 1,
+    "initialSharp": 0,
+    "initialLevels": [
+      6
+    ],
+    "fullVisible": 0,
+    "fullSharp": 1350,
+    "blankFrames": 0,
+    "abortedAtSwitch": 4,
+    "started": 24,
+    "completed": 20,
+    "aborted": 4,
+    "switchFrame": {
+      "coverage": 1,
+      "sharp": 0,
+      "drawLevels": [
+        6
+      ]
+    }
+  },
+  {
+    "warmCoarse": true,
+    "warmFine": 8,
+    "reverse": false,
+    "initialCoverage": 1,
+    "initialSharp": 0,
+    "initialLevels": [
+      6
+    ],
+    "fullVisible": 0,
+    "fullSharp": 500,
+    "blankFrames": 0,
+    "abortedAtSwitch": 4,
+    "started": 12,
+    "completed": 8,
+    "aborted": 4,
+    "switchFrame": {
+      "coverage": 1,
+      "sharp": 0,
+      "drawLevels": [
+        6
+      ]
+    }
+  },
+  {
+    "warmCoarse": true,
+    "warmFine": 8,
+    "reverse": true,
+    "initialCoverage": 1,
+    "initialSharp": 0.5,
+    "initialLevels": [
+      6,
+      8
+    ],
+    "fullVisible": 0,
+    "fullSharp": 850,
+    "blankFrames": 0,
+    "abortedAtSwitch": 4,
+    "started": 16,
+    "completed": 12,
+    "aborted": 4,
+    "switchFrame": {
+      "coverage": 1,
+      "sharp": 0,
+      "drawLevels": [
+        6
+      ]
+    }
+  },
+  {
+    "warmCoarse": true,
+    "warmFine": 16,
+    "reverse": false,
+    "initialCoverage": 1,
+    "initialSharp": 0,
+    "initialLevels": [
+      6
+    ],
+    "fullVisible": 0,
+    "fullSharp": 500,
+    "blankFrames": 0,
+    "abortedAtSwitch": 0,
+    "started": 4,
+    "completed": 4,
+    "aborted": 0,
+    "switchFrame": {
+      "coverage": 1,
+      "sharp": 0,
+      "drawLevels": [
+        6
+      ]
+    }
+  },
+  {
+    "warmCoarse": true,
+    "warmFine": 16,
+    "reverse": true,
+    "initialCoverage": 1,
+    "initialSharp": 1,
+    "initialLevels": [
+      8
+    ],
+    "fullVisible": 0,
+    "fullSharp": 0,
+    "blankFrames": 0,
+    "abortedAtSwitch": 0,
+    "started": 4,
+    "completed": 0,
+    "aborted": 0,
+    "switchFrame": {
+      "coverage": 1,
+      "sharp": 0,
+      "drawLevels": [
+        6
+      ]
+    }
+  },
+  {
+    "warmCoarse": false,
+    "warmFine": 0,
+    "reverse": false,
+    "initialCoverage": 0,
+    "initialSharp": 0,
+    "initialLevels": [],
+    "fullVisible": 900,
+    "fullSharp": 900,
+    "blankFrames": 90,
+    "abortedAtSwitch": 0,
+    "started": 13,
+    "completed": 13,
+    "aborted": 0,
+    "switchFrame": {
+      "coverage": 0,
+      "sharp": 0,
+      "drawLevels": []
+    }
+  },
+  {
+    "warmCoarse": false,
+    "warmFine": 0,
+    "reverse": true,
+    "initialCoverage": 0,
+    "initialSharp": 0,
+    "initialLevels": [],
+    "fullVisible": 850,
+    "fullSharp": 850,
+    "blankFrames": 35,
+    "abortedAtSwitch": 0,
+    "started": 16,
+    "completed": 16,
+    "aborted": 0,
+    "switchFrame": {
+      "coverage": 0,
+      "sharp": 0,
+      "drawLevels": []
+    }
+  },
+  {
+    "warmCoarse": false,
+    "warmFine": 8,
+    "reverse": false,
+    "initialCoverage": 0,
+    "initialSharp": 0,
+    "initialLevels": [],
+    "fullVisible": 900,
+    "fullSharp": 900,
+    "blankFrames": 90,
+    "abortedAtSwitch": 0,
+    "started": 13,
+    "completed": 13,
+    "aborted": 0,
+    "switchFrame": {
+      "coverage": 0,
+      "sharp": 0,
+      "drawLevels": []
+    }
+  },
+  {
+    "warmCoarse": false,
+    "warmFine": 8,
+    "reverse": true,
+    "initialCoverage": 0.5,
+    "initialSharp": 0.5,
+    "initialLevels": [
+      8
+    ],
+    "fullVisible": 350,
+    "fullSharp": 350,
+    "blankFrames": 0,
+    "abortedAtSwitch": 0,
+    "started": 8,
+    "completed": 8,
+    "aborted": 0,
+    "switchFrame": {
+      "coverage": 0,
+      "sharp": 0,
+      "drawLevels": []
+    }
+  },
+  {
+    "warmCoarse": false,
+    "warmFine": 16,
+    "reverse": false,
+    "initialCoverage": 0,
+    "initialSharp": 0,
+    "initialLevels": [],
+    "fullVisible": 500,
+    "fullSharp": 500,
+    "blankFrames": 50,
+    "abortedAtSwitch": 0,
+    "started": 5,
+    "completed": 5,
+    "aborted": 0,
+    "switchFrame": {
+      "coverage": 0,
+      "sharp": 0,
+      "drawLevels": []
+    }
+  },
+  {
+    "warmCoarse": false,
+    "warmFine": 16,
+    "reverse": true,
+    "initialCoverage": 1,
+    "initialSharp": 1,
+    "initialLevels": [
+      8
+    ],
+    "fullVisible": 0,
+    "fullSharp": 0,
+    "blankFrames": 0,
+    "abortedAtSwitch": 0,
+    "started": 5,
+    "completed": 0,
+    "aborted": 0,
+    "switchFrame": {
+      "coverage": 0,
+      "sharp": 0,
+      "drawLevels": []
+    }
+  }
+]

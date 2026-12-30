@@ -1,0 +1,149 @@
+diff --git a/src/imageloader.js b/src/imageloader.js
+--- a/src/imageloader.js
++++ b/src/imageloader.js
+@@ -471,6 +471,7 @@
+     }, options);
+ 
+     this._batchBuckets = [];
++    this._activeTileJobs = new Set();
+     // setTimeout handles for failedTiles entries waiting out tileRetryDelay. Kept so teardown can cancel
+     // them: a retry that fires after Viewer#close() downloads into a world that no longer has the tile.
+     this._retryTimers = [];
+@@ -520,6 +521,7 @@
+                 postData: options.postData,
+                 callback: (job) => completeJob(_this, job, options.callback),
+                 abort: options.abort,
++                _cancelable: options._cancelable,
+                 timeout: this.timeout
+             },
+             newJob = new $.ImageJob(jobOptions);
+@@ -534,8 +536,7 @@
+         }
+ 
+         if ( !this.jobLimit || this.jobsInProgress < this.jobLimit ) {
+-            newJob.start();
+-            this.jobsInProgress++;
++            _startJob(this, newJob);
+             return true;
+         }
+         this.jobQueue.push( newJob );
+@@ -622,6 +623,31 @@
+      */
+     canAcceptNewJob() {
+         return !this.jobLimit || this.jobsInProgress < this.jobLimit;
++    },
++
++    /**
++     * Free slots occupied by finer tiles that a settled viewport no longer draws.
++     * @private
++     */
++    _cancelObsoleteJobs: function(tiledImage, maxLevel, count) {
++        // Unlimited loaders can still contend for browser connections or server capacity.
++        if (this.jobLimit) {
++            count -= Math.max(0, this.jobLimit - this.jobsInProgress);
++        }
++        if (count <= 0 || this.jobQueue.length || this.failedTiles.length) {
++            return;
++        }
++        for (const job of this._activeTileJobs) {
++            if (job.tile.tiledImage !== tiledImage || job.tile.level <= maxLevel) {
++                continue;
++            }
++            // A cancelled tile is still eligible for loading; it has not failed.
++            job._cancelled = true;
++            job.abort();
++            if (--count === 0) {
++                break;
++            }
++        }
+     },
+ 
+     /**
+@@ -699,10 +725,11 @@
+     // Must be sampled before the retry branch below clears the flag: the counter was incremented for the parent
+     // BatchImageJob, never for its children, so deciding on the post-retry value would decrement it twice.
+     const wasBatched = job.isBatched;
++    loader._activeTileJobs.delete(job);
+ 
+     // A job from an earlier generation belongs to a view that has been torn down (see clear()), so it is
+     // allowed to finish, but not to queue more work.
+-    if (job.errorMsg && job.data === null && job.tries < 1 + loader.tileRetryMax &&
++    if (!job._cancelled && job.errorMsg && job.data === null && job.tries < 1 + loader.tileRetryMax &&
+             job._generation === loader._generation) {
+         // Retries are ran separately.
+         job.isBatched = false;
+@@ -719,7 +746,7 @@
+ 
+     _pumpQueue(loader);
+ 
+-    if (callback) {
++    if (callback && !job._cancelled) {
+         callback(job.data, job.errorMsg, job.request, job.dataType, job.tries);
+     }
+ }
+@@ -738,6 +765,17 @@
+     _pumpQueue(loader);
+ }
+ 
++// Only track first-attempt, standard tile GETs. Custom and batched downloads retain their lifecycle.
++function _startJob(loader, job) {
++    if (job._cancelable && !job.tries && !job.postData &&
++            job.source.downloadTileStart === $.TileSource.prototype.downloadTileStart &&
++            job.source.downloadTileAbort === $.TileSource.prototype.downloadTileAbort) {
++        loader._activeTileJobs.add(job);
++    }
++    job.start();
++    loader.jobsInProgress++;
++}
++
+ /**
+  * Starts the next waiting job now that a slot has been freed: queued jobs first, then delayed retries of
+  * failed ones. Both completion paths must call this - completing a batch frees a slot just like any other job.
+@@ -748,8 +786,7 @@
+ function _pumpQueue(loader) {
+     if (loader.canAcceptNewJob() && loader.jobQueue.length > 0) {
+         let nextJob = loader.jobQueue.shift();
+-        nextJob.start();
+-        loader.jobsInProgress++;
++        _startJob(loader, nextJob);
+     }
+ 
+     if (loader.tileRetryMax > 0 && loader.jobQueue.length === 0) {
+diff --git a/src/tiledimage.js b/src/tiledimage.js
+--- a/src/tiledimage.js
++++ b/src/tiledimage.js
+@@ -201,6 +201,7 @@
+         _tileSelectionChanged: true, // Could the set of wanted tiles have changed in the last update?
+         _hasOpaqueTile: false,  // Do we have even one fully opaque tile?
+         _tilesLoading:  0,     // The number of pending tile requests.
++        _lastSettledMaxLevel: -1, // Finest level selected at the last settled zoom.
+         _zombieCache:   false, // Allow cache to stay in memory upon deletion.
+         _tilesToDraw:   [],    // info about the tiles currently in the viewport, two deep: array[level][tile]
+         _lastDrawn:     [],    // array of tiles that were last fetched by the drawer
+@@ -1676,6 +1677,18 @@
+         // would collapse the whole boost within a single frame.
+         if (this._currentMaxTilesPerFrame > this.maxTilesPerFrame) {
+             this._currentMaxTilesPerFrame = Math.max(Math.ceil(this._currentMaxTilesPerFrame / 2), this.maxTilesPerFrame);
++        }
++
++        // Keep the selected pyramid and its fallback levels. Retire finer requests only at a settled, coarser zoom.
++        if (this.viewport.getZoom(true) === this.viewport.getZoom(false) && this._scaleSpring.isAtTargetValue()) {
++            const maxLevelToDraw = this._tilesToDraw.length - 1;
++            if (maxLevelToDraw < this._lastSettledMaxLevel && bestLoadTileCandidates.length &&
++                    this.viewer.world.getItemCount() === 1 &&
++                    this._tilesToDraw.some((tiles, level) =>
++                        tiles.length && this._providesCoverage(this.coverage, level))) {
++                this._imageLoader._cancelObsoleteJobs(this, maxLevelToDraw, bestLoadTileCandidates.length);
++            }
++            this._lastSettledMaxLevel = maxLevelToDraw;
+         }
+ 
+         // Load the new 'best' n tiles
+@@ -2268,6 +2281,7 @@
+ 
+         if (!this._imageLoader.addJob({
+             src: tile.getUrl(),
++            _cancelable: true,
+             tile: tile,
+             source: this.source,
+             postData: tile.postData,

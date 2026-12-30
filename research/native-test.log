@@ -1,0 +1,5 @@
+
+> openseadragon@6.1.1 test
+> grunt test
+
+sh: 1: grunt: not found

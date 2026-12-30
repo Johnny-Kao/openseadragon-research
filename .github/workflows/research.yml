@@ -1,0 +1,94 @@
+name: Research validation
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    name: Controlled baseline/candidate replay
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: openseadragon/openseadragon
+          ref: 07f5034a6d6846bf6d1847e9850c9410aafee98d
+          path: baseline
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Reconstruct and verify candidate
+        run: |
+          echo '8b0aa0476cd48afd9af7ec6163b04b8677f55f1f5e3f847b6d8379dcfc272387  changes.patch' | sha256sum --check
+          test "$(git -C baseline rev-parse HEAD)" = '07f5034a6d6846bf6d1847e9850c9410aafee98d'
+          cp -a baseline candidate
+          git -C candidate apply --check "$GITHUB_WORKSPACE/changes.patch"
+          git -C candidate apply "$GITHUB_WORKSPACE/changes.patch"
+          git -C candidate diff --check
+          (cd candidate && sha256sum --check ../candidate.sha256)
+          node --check candidate/src/imageloader.js
+          node --check candidate/src/tiledimage.js
+      - name: Run and compare both replays
+        run: |
+          mkdir replay-results
+          node research/coverage.cjs baseline > replay-results/base.json
+          node research/coverage.cjs candidate > replay-results/guard.json
+          node research/viewer-order.cjs baseline > replay-results/order_base.json
+          node research/viewer-order.cjs candidate > replay-results/order_guard.json
+          for name in base guard order_base order_guard; do
+            diff -u "research/$name.json" "replay-results/$name.json"
+          done
+      - name: Preserve replay output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: controlled-replays
+          path: replay-results/
+          if-no-files-found: warn
+
+  native:
+    name: Native suite (${{ matrix.variant }})
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [baseline, candidate]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: openseadragon/openseadragon
+          ref: 07f5034a6d6846bf6d1847e9850c9410aafee98d
+          path: upstream
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: upstream/package-lock.json
+      - name: Verify baseline
+        run: test "$(git -C upstream rev-parse HEAD)" = '07f5034a6d6846bf6d1847e9850c9410aafee98d'
+      - name: Apply exact candidate
+        if: matrix.variant == 'candidate'
+        run: |
+          git -C upstream apply --check "$GITHUB_WORKSPACE/changes.patch"
+          git -C upstream apply "$GITHUB_WORKSPACE/changes.patch"
+          git -C upstream diff --check
+          (cd upstream && sha256sum --check ../candidate.sha256)
+      - name: Install dependencies
+        working-directory: upstream
+        run: npm ci
+      - name: Install Puppeteer Chrome
+        working-directory: upstream
+        run: npx puppeteer browsers install chrome
+      - name: Native test, lint, build and TypeScript checks
+        working-directory: upstream
+        run: npm run test
+      - name: Bundle size
+        working-directory: upstream
+        run: npm run bundlesize
